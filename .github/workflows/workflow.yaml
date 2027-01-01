@@ -1,14 +1,6 @@
 name: Smoketest
-on:
-  push:
-    branches:
-      - dev
-      - main
-      - release/**
-  pull_request:
-  workflow_call:
-  workflow_dispatch:
-# Cancel old runs when a new commit is pushed to the same branch if not on main or dev
+on: push
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
@@ -17,7 +9,12 @@ defaults:
     working-directory: .
 jobs:
   smoketest:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     timeout-minutes: 10
     strategy:
       matrix:
@@ -39,3 +36,7 @@ jobs:
       - name: Run checks
         run: |
           pytest tests/test_smoketest.py
+
+env:
+  PIP_INDEX_URL: http://localhost:8629/2023-11-27
+  UV_INDEX_URL: http://localhost:8629/2023-11-27
